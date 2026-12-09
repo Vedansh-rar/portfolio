@@ -155,8 +155,19 @@ boot('scroll loop', () => {
   let starts = [], total = 1, maxScroll = 1, vh = innerHeight, active = -1, queued = false;
   const docTop = el => (!el || el === document.body ? 0 : el.getBoundingClientRect().top + scrollY);
 
+  let stageRoom = 0, textRoom = 0;
+  // layout position in the document, ignoring transforms (reveal animations, tilt, parallax)
+  const layoutY = el => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
   const measure = () => {
     vh = innerHeight;
+    // room between the hero (text column, sticker stage + drag hint) and the tilted marquee band below it
+    const band = $('.marq'), hint = $('.drag-hint');
+    if (band) {
+      const bandTop = layoutY(band) - Math.ceil(band.offsetWidth * Math.sin(2 * Math.PI / 180) / 2) - 18;
+      if (stage) stageRoom = Math.max(0, bandTop - Math.max(layoutY(stage) + stage.offsetHeight, hint ? layoutY(hint) + hint.offsetHeight : 0));
+      if (heroL) textRoom = Math.max(0, bandTop - (layoutY(heroL) + heroL.offsetHeight));
+    }
+    if (innerWidth <= 1000) { heroL?.style.removeProperty('--py'); heroL?.style.removeProperty('--po'); stage?.style.removeProperty('--sy'); }
     total = root.scrollHeight;
     maxScroll = Math.max(1, total - vh);
     starts = secs.map(docTop);
@@ -186,10 +197,12 @@ boot('scroll loop', () => {
   const frame = () => {
     queued = false;
     const y = scrollY;
-    if (!still && heroL && y < vh * 1.2) {
-      heroL.style.setProperty('--py', (y * .28).toFixed(1) + 'px');
+    // hero parallax only where text and photo sit side by side; stacked (phones/tablets) it would push
+    // the photo and stickers into the marquee band. The shift is also capped to the gap above the band.
+    if (!still && heroL && innerWidth > 1000 && y < vh * 1.2) {
+      heroL.style.setProperty('--py', Math.min(y * .28, textRoom).toFixed(1) + 'px');
       heroL.style.setProperty('--po', Math.max(0, 1 - y / (vh * .9)).toFixed(3));
-      stage?.style.setProperty('--sy', (y * .12).toFixed(1) + 'px');
+      stage?.style.setProperty('--sy', Math.min(y * .12, stageRoom).toFixed(1) + 'px');
     }
     if (!still) panels.forEach(p => {
       const top = p.getBoundingClientRect().top;
