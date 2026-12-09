@@ -4,6 +4,17 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "portfolio-vedansh11.vercel.app"
+        }
+      ],
+      "destination": "https://www.ved-designs.tech/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
