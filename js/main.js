@@ -407,7 +407,7 @@ boot('viewer', () => {
 /* ---------- reel covers + hover playback ---------- */
 boot('reels', () => {
   // After uploading clips to /reels, list their numbers here, e.g. [2,3,4,5]. clip-NN.mp4 = hover preview, clip-NN.jpg = cover (optional).
-  const READY_CLIPS = [], READY_COVERS = [];
+  const READY_CLIPS = [1, 2, 3, 4, 5], READY_COVERS = [];
   $$('.reel').forEach((reel, idx) => {
     const m = $('.media', reel); if (!m) return;
     const base = m.dataset.clip, num = idx + 1;
