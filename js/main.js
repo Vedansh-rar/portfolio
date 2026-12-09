@@ -67,7 +67,7 @@ boot('loader', () => {
     setTimeout(startHero, 280);
     setTimeout(() => loader.classList.add('gone'), 1100);
   };
-  setTimeout(finish, 3800); // failsafe: never trap the page behind the loader
+  setTimeout(finish, 6000); // failsafe: never trap the page behind the loader
   addEventListener('pointerdown', finish, { once: true });
   addEventListener('keydown', finish, { once: true });
 
@@ -77,11 +77,13 @@ boot('loader', () => {
   const mark = $$('#ldMark span').slice(0, 2);
   const STEPS = [[0, 'loading fonts'], [.18, 'importing 350+ designs'], [.38, 'rendering Gully Slam'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
   let loaded = document.readyState === 'complete'; addEventListener('load', () => (loaded = true), { once: true });
-  const t0 = performance.now(), MIN = 1500, MAX = 3000; let shown = 0, lastStep = '';
+  const t0 = performance.now(), MIN = 3200, MAX = 5000; let shown = 0, lastStep = '';
   (function tick(now) {
     // the first frame's timestamp can be slightly earlier than t0: clamp so nothing shows negative
-    const el = Math.max(0, now - t0), target = loaded || el > MAX ? 1 : Math.min(.92, el / MIN);
-    shown = Math.max(0, Math.min(1, shown + (target - shown) * .09 + (target === 1 ? .005 : 0)));
+    // progress is paced by time so every stage gets its moment, and only completes once the page has loaded
+    const el = Math.max(0, now - t0), paced = Math.min(1, el / MIN);
+    const target = el > MAX ? 1 : loaded ? paced : Math.min(.92, paced);
+    shown = Math.max(0, Math.min(1, shown + (target - shown) * .12 + (target === 1 ? .002 : 0)));
     let acc = 0;
     bars.forEach((b, k) => { const from = acc / total, to = (acc + weights[k]) / total; acc += weights[k]; b.style.setProperty('--f', Math.max(0, Math.min(1, (shown - from) / (to - from)))); });
     bar.style.setProperty('--p', shown.toFixed(4));
@@ -95,7 +97,7 @@ boot('loader', () => {
     if (shown < 1 || el < MIN) return requestAnimationFrame(tick);
     mark[0].className = 'f1'; mark[1].className = 'f0';
     step.textContent = 'ready ▶ play'; pct.textContent = '100%';
-    setTimeout(finish, 420);
+    setTimeout(finish, 650);
   })(t0);
 });
 
