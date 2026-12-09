@@ -716,3 +716,5 @@ dialog::backdrop{backdrop-filter:blur(4px)}
  .hey{margin-bottom:-4px}
 }
 @media (max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}}
+.facts .avail dd{align-items:flex-start}
+.facts .avail i{margin-top:.5em}
