@@ -140,17 +140,49 @@ boot('reveal', () => {
   $$('.draw,#tl,#split').forEach(el => once.observe(el));
 });
 
-/* ---------- one rAF loop for every scroll effect ---------- */
+/* ---------- one rAF loop for every scroll effect + the header timeline ----------
+ * The header track is a video timeline of the page: each clip is as wide as its section is tall,
+ * and the playhead, the highlighted clip, the nav link and the timecode all come from one
+ * "reading position", so they can never disagree. Click a clip to jump, drag to scrub.
+ */
 boot('scroll loop', () => {
   const heroL = $('.hero')?.firstElementChild, stage = $('#stage');
   const panels = $$('.paper,#contact');
   const head = $('#head'), tc = $('#tc'), track = head?.parentElement;
-  let trackW = 0, docH = 0, vh = innerHeight, queued = false;
+  const clips = track ? $$('.clip', track) : [];
+  const links = $$('.menu a[href^="#"]');
+  const secs = clips.map(c => (c.dataset.s === 'top' ? document.body : document.getElementById(c.dataset.s)));
+  let starts = [], total = 1, maxScroll = 1, vh = innerHeight, active = -1, queued = false;
+  const docTop = el => (!el || el === document.body ? 0 : el.getBoundingClientRect().top + scrollY);
+
   const measure = () => {
     vh = innerHeight;
-    docH = root.scrollHeight - vh;
-    if (track) { const cs = getComputedStyle(track); trackW = track.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); }
+    total = root.scrollHeight;
+    maxScroll = Math.max(1, total - vh);
+    starts = secs.map(docTop);
+    // clip widths follow real section heights
+    clips.forEach((c, i) => {
+      const end = i < starts.length - 1 ? starts[i + 1] : total;
+      c.style.setProperty('--w', Math.max(1, end - starts[i]).toFixed(0));
+    });
+    // labels that no longer fit their clip are hidden instead of being cut off
+    requestAnimationFrame(() => clips.forEach(c => { c.classList.remove('tight'); c.classList.toggle('tight', c.scrollWidth > c.clientWidth + 1); }));
   };
+  // where the reader "is": the top of the viewport at the start of the page, its bottom at the end
+  const readingY = y => y + vh * (y / maxScroll);
+  const scrollForReading = r => r / (1 + vh / maxScroll);
+
+  const setActive = i => {
+    if (i === active) return; active = i;
+    clips.forEach((c, k) => c.classList.toggle('on', k === i));
+    const id = clips[i]?.dataset.s;
+    links.forEach(a => {
+      const on = a.getAttribute('href') === '#' + id;
+      a.classList.toggle('on', on);
+      on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current');
+    });
+  };
+
   const frame = () => {
     queued = false;
     const y = scrollY;
@@ -166,27 +198,53 @@ boot('scroll loop', () => {
       p.style.setProperty('--sc', (0.94 + 0.06 * k).toFixed(4));
       p.style.setProperty('--rad', (40 * (1 - k)).toFixed(1) + 'px');
     });
-    const p = docH > 0 ? Math.min(1, y / docH) : 0;
-    head?.style.setProperty('--x', (p * trackW).toFixed(1) + 'px');
-    if (tc) tc.textContent = timecode(p);
+    if (!clips.length) return;
+    const r = Math.min(total - 1, readingY(y));
+    let i = starts.length - 1; while (i > 0 && r < starts[i]) i--;
+    const end = i < starts.length - 1 ? starts[i + 1] : total;
+    const frac = Math.max(0, Math.min(1, (r - starts[i]) / Math.max(1, end - starts[i])));
+    const c = clips[i];
+    head.style.setProperty('--x', (c.offsetLeft - clips[0].offsetLeft + frac * c.offsetWidth).toFixed(1) + 'px');
+    if (tc) tc.textContent = timecode(r / total);
+    setActive(i);
   };
   const request = () => { if (!queued) { queued = true; requestAnimationFrame(frame); } };
   addEventListener('scroll', request, { passive: true });
-  addEventListener('resize', () => { measure(); request(); }, { passive: true });
-  new ResizeObserver(() => { measure(); request(); }).observe(document.body);
+  const remeasure = () => { measure(); active = -1; request(); };
+  addEventListener('resize', remeasure, { passive: true });
+  new ResizeObserver(remeasure).observe(document.body);
+  document.fonts?.ready.then(remeasure);
   measure(); frame();
-});
 
-/* ---------- active section → nav link + timeline clip ---------- */
-boot('active section', () => {
-  const links = $$('.menu a[href^="#"]'), clips = $$('.clip');
-  const io = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
-    const id = e.target.id;
-    links.forEach(a => { const on = a.getAttribute('href') === '#' + id; a.classList.toggle('on', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); });
-    clips.forEach(c => c.classList.toggle('on', c.dataset.s === id));
-  }), { rootMargin: '-45% 0px -50% 0px' });
-  ['top','numbers','about','work','uiux','toolkit','video','experience','contact'].forEach(id => { const el = document.getElementById(id); el && io.observe(el); });
+  // click a clip to jump; drag along the track to scrub through the page
+  if (!track || !clips.length) return;
+  const toReading = clientX => {
+    const first = clips[0].getBoundingClientRect(), last = clips[clips.length - 1].getBoundingClientRect();
+    const x = Math.max(first.left, Math.min(last.right, clientX));
+    const hit = clips.find(c => { const b = c.getBoundingClientRect(); return x >= b.left && x <= b.right + 3; }) || clips[clips.length - 1];
+    const k = clips.indexOf(hit), b = hit.getBoundingClientRect();
+    const end = k < starts.length - 1 ? starts[k + 1] : total;
+    return { k, r: starts[k] + Math.max(0, Math.min(1, (x - b.left) / b.width)) * (end - starts[k]) };
+  };
+  const go = (yTarget, smooth) => {
+    yTarget = Math.max(0, Math.min(maxScroll, yTarget));
+    if (app.lenis) app.lenis.scrollTo(yTarget, smooth ? { duration: 1 } : { immediate: true });
+    else scrollTo({ top: yTarget, behavior: smooth && !still ? 'smooth' : 'auto' });
+  };
+  let down = null;
+  track.addEventListener('pointerdown', e => { down = { x: e.clientX, moved: false }; track.setPointerCapture(e.pointerId); track.classList.add('scrubbing'); });
+  track.addEventListener('pointermove', e => {
+    if (!down) return;
+    if (Math.abs(e.clientX - down.x) > 4) down.moved = true;
+    if (down.moved) go(scrollForReading(toReading(e.clientX).r), false);
+  });
+  const up = e => {
+    if (!down) return;
+    if (!down.moved) { const { k } = toReading(e.clientX); go(k === 0 ? 0 : starts[k] - 80, true); }
+    down = null; track.classList.remove('scrubbing');
+  };
+  track.addEventListener('pointerup', up);
+  track.addEventListener('pointercancel', up);
 });
 
 /* ---------- mobile menu ---------- */
@@ -235,10 +293,40 @@ boot('theme', () => {
 boot('stickers', () => {
   $$('.sticker').forEach(s => {
     let sx = 0, sy = 0, ox = 0, oy = 0;
-    s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); sx = e.clientX - ox; sy = e.clientY - oy; s.style.zIndex = 5; s.classList.add('dragged'); });
+    s.addEventListener('pointerdown', e => { s.setPointerCapture(e.pointerId); if (!s.classList.contains('dragged')) { const t = (s.style.translate || '0px 0px').split(' ').map(parseFloat); ox += t[0] || 0; oy += t[1] || 0; s.style.translate = ''; } sx = e.clientX - ox; sy = e.clientY - oy; s.style.zIndex = 5; s.classList.add('dragged'); });
     s.addEventListener('pointermove', e => { if (!s.hasPointerCapture(e.pointerId)) return; ox = e.clientX - sx; oy = e.clientY - sy; s.style.transform = `translate(${ox}px,${oy}px) rotate(var(--r)) scale(1.08)`; });
     s.addEventListener('pointerup', () => { s.style.transform = `translate(${ox}px,${oy}px) rotate(var(--r))`; });
   });
+});
+
+/* ---------- keep the hero stickers off the face, at every screen size ---------- */
+boot('sticker guard', () => {
+  const stage = $('#stage'), me = $('.me', stage);
+  if (!stage || !me) return;
+  // face + hair inside the cut-out photo, as fractions of the image box (with margin)
+  const FACE = { l: .32, r: .80, t: 0, b: .5 };
+  const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  const guard = () => {
+    const m = me.getBoundingClientRect(), st = stage.getBoundingClientRect();
+    if (!m.width) return;
+    const face = { left: m.left + m.width * FACE.l, right: m.left + m.width * FACE.r, top: m.top - 12, bottom: m.top + m.height * FACE.b };
+    $$('.sticker', stage).forEach(s => {
+      if (s.classList.contains('dragged') || !s.offsetParent) return;
+      s.style.translate = '';
+      const r = s.getBoundingClientRect();
+      if (!hit(r, face)) return;
+      const gap = 10, moves = [
+        { dx: face.left - gap - r.right, dy: 0, ok: r.left + (face.left - gap - r.right) >= st.left - 8 },
+        { dx: face.right + gap - r.left, dy: 0, ok: r.right + (face.right + gap - r.left) <= st.right + 8 },
+        { dx: 0, dy: face.top - gap - r.bottom, ok: r.top + (face.top - gap - r.bottom) >= st.top - 24 },
+        { dx: 0, dy: face.bottom + gap - r.top, ok: r.bottom + (face.bottom + gap - r.top) <= st.bottom },
+      ].filter(v => v.ok).sort((a, b) => Math.hypot(a.dx, a.dy) - Math.hypot(b.dx, b.dy));
+      if (moves[0]) s.style.translate = `${Math.round(moves[0].dx)}px ${Math.round(moves[0].dy)}px`;
+    });
+  };
+  new ResizeObserver(guard).observe(stage);
+  me.complete ? guard() : me.addEventListener('load', guard, { once: true });
+  document.fonts?.ready.then(guard);
 });
 
 /* ---------- gallery filters ---------- */
@@ -352,34 +440,90 @@ boot('hero banners', () => {
   go(0); restart();
 });
 
-/* ---------- pointer details: "view" cursor on work, magnetic buttons ---------- */
+/* ---------- bubble cursor, click bubbles, tilt + magnetic details (mouse only) ---------- */
 boot('pointer', () => {
   if (!finePointer || still) return;
-  const badge = document.createElement('div');
-  badge.className = 'cursor-badge'; badge.setAttribute('aria-hidden', 'true'); badge.textContent = 'view';
-  document.body.appendChild(badge);
-  let x = -100, y = -100, cx = x, cy = y, raf = 0;
+  root.classList.add('has-cursor');
+  const cur = document.createElement('div');
+  cur.className = 'cursor'; cur.setAttribute('aria-hidden', 'true');
+  cur.innerHTML = '<span class="c-bubble"><b class="c-label"></b></span><span class="c-dot"></span>';
+  document.body.appendChild(cur);
+  const bubble = $('.c-bubble', cur), dot = $('.c-dot', cur), label = $('.c-label', cur);
+
+  let x = innerWidth / 2, y = innerHeight / 2, bx = x, by = y, raf = 0, shown = false;
+  const STATES = [
+    ['input, textarea, select, [contenteditable]', 'text', ''],
+    ['.shot', 'view', 'view'],
+    ['.sticker', 'drag', 'drag'],
+    ['.track', 'jump', 'jump'],
+    ['#copy', 'act', 'copy'],
+    ['#theme', 'act', 'mode'],
+    ['a, button, [role=button], summary, label', 'link', ''],
+  ];
+  const stateFor = el => { for (const [sel, st, txt] of STATES) if (el?.closest?.(sel)) return [st, txt]; return ['', '']; };
+
   const loop = () => {
-    cx += (x - cx) * .22; cy += (y - cy) * .22;
-    badge.style.transform = `translate3d(${cx}px,${cy}px,0)`;
-    raf = Math.abs(x - cx) + Math.abs(y - cy) > .3 ? requestAnimationFrame(loop) : 0;
+    bx += (x - bx) * .2; by += (y - by) * .2;
+    const vx = x - bx, vy = y - by, speed = Math.min(Math.hypot(vx, vy), 120);
+    const stretch = 1 + speed / 260, ang = Math.atan2(vy, vx) * 180 / Math.PI;
+    bubble.style.transform = `translate3d(${bx}px,${by}px,0) rotate(${ang}deg) scale(${stretch},${1 / stretch})`;
+    label.style.transform = `rotate(${-ang}deg)`;
+    dot.style.transform = `translate3d(${x}px,${y}px,0)`;
+    raf = speed > .2 ? requestAnimationFrame(loop) : 0;
   };
   addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse') return;
     x = e.clientX; y = e.clientY;
-    const shot = e.target.closest?.('.shot');
-    badge.classList.toggle('on', !!shot);
+    if (!shown) { shown = true; bx = x; by = y; cur.classList.add('on'); }
+    const [st, txt] = stateFor(e.target);
+    if (cur.dataset.state !== st) { cur.dataset.state = st; label.textContent = txt; }
     if (!raf) raf = requestAnimationFrame(loop);
   }, { passive: true });
-  document.addEventListener('pointerleave', () => badge.classList.remove('on'));
+  document.addEventListener('pointerleave', () => { cur.classList.remove('on'); shown = false; });
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') return;
+    cur.classList.add('press');
+    // bubble burst
+    const colors = ['#ff5b2e', '#b7a6ff', '#9be3c2', '#ffd25a', '#d8ff3c'];
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('i');
+      b.className = 'pop';
+      const a = (Math.PI * 2 * i) / 9 + Math.random() * .5, d = 28 + Math.random() * 34, sz = 5 + Math.random() * 9;
+      b.style.cssText = `left:${e.clientX}px;top:${e.clientY}px;width:${sz}px;height:${sz}px;--tx:${Math.cos(a) * d}px;--ty:${Math.sin(a) * d - 14}px;--c:${colors[i % colors.length]}`;
+      document.body.appendChild(b);
+      b.addEventListener('animationend', () => b.remove(), { once: true });
+    }
+    const ring = document.createElement('i'); ring.className = 'ripple';
+    ring.style.cssText = `left:${e.clientX}px;top:${e.clientY}px`;
+    document.body.appendChild(ring); ring.addEventListener('animationend', () => ring.remove(), { once: true });
+  });
+  addEventListener('pointerup', () => cur.classList.remove('press'));
 
+  // work tiles tilt toward the pointer, with a soft glare
+  $$('.gs-grid .shot, .trio .shot, .cb-sections .shot, .cb-extra .shot, .bc-grid .shot, .gallery .shot, .strip .shot, .pics .shot').forEach(el => {
+    el.classList.add('tilt');
+    el.addEventListener('pointermove', e => {
+      const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
+      el.style.setProperty('--rx', ((.5 - py) * 9).toFixed(2) + 'deg');
+      el.style.setProperty('--ry', ((px - .5) * 11).toFixed(2) + 'deg');
+      el.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+      el.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+    });
+    el.addEventListener('pointerleave', () => { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
+  });
+
+  // magnetic buttons
   $$('.btn').forEach(b => {
     b.addEventListener('pointermove', e => {
       const r = b.getBoundingClientRect();
       const dx = (e.clientX - (r.left + r.width / 2)) / r.width, dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-      b.style.translate = `${(dx * 10).toFixed(1)}px ${(dy * 8).toFixed(1)}px`;
+      b.style.translate = `${(dx * 12).toFixed(1)}px ${(dy * 9).toFixed(1)}px`;
     });
     b.addEventListener('pointerleave', () => { b.style.translate = ''; });
   });
+
+  // stickers wobble when the cursor brushes past
+  $$('.sticker').forEach(s => s.addEventListener('pointerenter', () => { s.classList.remove('wobble'); void s.offsetWidth; s.classList.add('wobble'); }));
 });
 
 /* ---------- contact: copy email + optional form backed by /api/contact ---------- */

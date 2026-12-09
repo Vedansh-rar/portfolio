@@ -636,11 +636,6 @@ p,li,dd{text-wrap:pretty}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 ::view-transition-new(root){z-index:2}
 
-/* "view" badge that follows the pointer over artwork (fine pointers only) */
-.cursor-badge{position:fixed;left:0;top:0;z-index:300;pointer-events:none;margin:-36px 0 0 -36px;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:var(--signal);color:#140b07;font:500 .66rem var(--mono);font-stretch:87.5%;letter-spacing:.06em;text-transform:uppercase;scale:0;transition:scale .3s cubic-bezier(.3,1.5,.5,1);will-change:transform}
-.cursor-badge.on{scale:1}
-@media (hover:hover) and (pointer:fine){.shot{cursor:none}}
-
 /* viewer polish */
 dialog[open]{animation:pop .35s cubic-bezier(.2,.9,.3,1.1)}
 dialog::backdrop{backdrop-filter:blur(4px)}
@@ -718,3 +713,70 @@ dialog::backdrop{backdrop-filter:blur(4px)}
 @media (max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}}
 .facts .avail dd{align-items:flex-start}
 .facts .avail i{margin-top:.5em}
+
+/* app-icon logos (Ps, Ai, Canva, Figma, Firefly) fill their tile instead of sitting on a white plate */
+.logo-i.app{border-radius:22%}
+.plate:has(.app),.step .logos span:has(.app){background:none;border:0}
+.tcard .plate .app{width:100%;height:100%}
+.step .logos span .app{width:100%;height:100%}
+.tk.core .plate .app{width:100%;height:100%}
+.sticker .logo-i.app{width:22px;height:22px}
+
+/* hero stickers: frame the photo, never cover the face (js/main.js also guards this at every size) */
+.s1,.s2,.s3,.s4,.s5,.s6,.s7,.s8{top:auto;right:auto;bottom:auto;left:auto}
+.s1{top:5%;left:1%;--r:-8deg}
+.s6{top:2%;left:26%;--r:-4deg}
+.s3{top:1%;right:1%;--r:7deg}
+.s2{top:29%;left:3%;--r:5deg}
+.s4{top:53%;left:0;--r:-4deg}
+.s5{bottom:4%;left:16%;--r:9deg}
+.s7{bottom:30%;right:-2%;--r:6deg}
+.s8{bottom:10%;right:1%;--r:-5deg}
+.sticker{transition:translate .45s cubic-bezier(.3,1.4,.5,1)}
+@media (max-width:560px){
+ .s1{top:2%;left:0}.s6{top:13%;left:auto;right:0}.s3{top:auto;bottom:3%;right:0}.s4{top:46%;left:0}
+}
+
+
+/* ===== bubble cursor (mouse only, off for reduced motion) ===== */
+html.has-cursor,html.has-cursor *{cursor:none!important}
+html.has-cursor :is(input,textarea,select,[contenteditable]){cursor:text!important}
+.cursor{position:fixed;inset:0;z-index:400;pointer-events:none;opacity:0;transition:opacity .3s}
+.cursor.on{opacity:1}
+.c-dot,.c-bubble{position:absolute;left:0;top:0;border-radius:50%;will-change:transform}
+.c-dot{width:6px;height:6px;margin:-3px 0 0 -3px;background:var(--signal);transition:opacity .2s,width .2s,height .2s,margin .2s}
+.c-bubble{width:38px;height:38px;margin:-19px 0 0 -19px;display:grid;place-items:center;border:1.5px solid color-mix(in srgb,var(--text) 55%,transparent);background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.28),transparent 42%);
+ transition:width .35s cubic-bezier(.3,1.5,.5,1),height .35s cubic-bezier(.3,1.5,.5,1),margin .35s cubic-bezier(.3,1.5,.5,1),background-color .25s,border-color .25s}
+.c-label{font:500 .62rem var(--mono);font-stretch:87.5%;letter-spacing:.08em;text-transform:uppercase;color:#140b07;opacity:0;transition:opacity .2s}
+.cursor[data-state="link"] .c-bubble{width:64px;height:64px;margin:-32px 0 0 -32px;background-color:color-mix(in srgb,var(--signal) 22%,transparent);border-color:var(--signal)}
+.cursor[data-state="link"] .c-dot{opacity:0}
+.cursor:is([data-state="view"],[data-state="drag"],[data-state="jump"],[data-state="act"]) .c-bubble{width:84px;height:84px;margin:-42px 0 0 -42px;background-color:var(--signal);border-color:var(--signal)}
+.cursor[data-state="drag"] .c-bubble{background-color:#ffd25a;border-color:#ffd25a}
+.cursor[data-state="jump"] .c-bubble{width:58px;height:58px;margin:-29px 0 0 -29px;background-color:var(--lime);border-color:var(--lime)}
+.cursor[data-state="act"] .c-bubble{width:64px;height:64px;margin:-32px 0 0 -32px;background-color:var(--lil);border-color:var(--lil)}
+.cursor:is([data-state="view"],[data-state="drag"],[data-state="jump"],[data-state="act"]) .c-label{opacity:1}
+.cursor:is([data-state="view"],[data-state="drag"],[data-state="jump"],[data-state="act"]) .c-dot{opacity:0}
+.cursor[data-state="text"]{opacity:0}
+.cursor.press .c-bubble{width:30px;height:30px;margin:-15px 0 0 -15px}
+.cursor.press[data-state] .c-bubble{filter:brightness(1.15)}
+/* click: bubble burst + ripple */
+.pop{position:fixed;z-index:399;pointer-events:none;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.9),var(--c) 55%);animation:pop-out .7s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes pop-out{0%{transform:translate(0,0) scale(.3);opacity:1}70%{opacity:.9}100%{transform:translate(var(--tx),var(--ty)) scale(1);opacity:0}}
+.ripple{position:fixed;z-index:399;pointer-events:none;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:2px solid var(--signal);animation:ripple .55s ease-out forwards}
+@keyframes ripple{to{transform:scale(6);opacity:0}}
+/* work tiles: 3D tilt + glare */
+.shot.tilt{transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .45s cubic-bezier(.2,.8,.3,1);position:relative}
+.shot.tilt::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at var(--gx,50%) var(--gy,50%),rgba(255,255,255,.22),transparent 55%);opacity:0;transition:opacity .3s}
+.shot.tilt:hover::after{opacity:1}
+.sticker.wobble{animation:wobble .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes wobble{30%{scale:1.08;rotate:4deg}60%{scale:.97;rotate:-3deg}100%{scale:1;rotate:0deg}}
+
+/* header timeline: clickable + scrubbable */
+.track{cursor:pointer;touch-action:pan-y;user-select:none}
+.track.scrubbing .clip{transition:none}
+.clip{min-width:0}
+.head{transition:transform .12s linear}
+.track.scrubbing .head{transition:none}
+.vt .lg .logo-i.app{width:1.8rem;height:1.8rem}
+.clip.tight{color:transparent}.clip.tight.on{color:transparent}
+.logo-i.app{box-shadow:0 0 0 1px var(--line2)}
