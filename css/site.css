@@ -783,3 +783,41 @@ html.has-cursor :is(input,textarea,select,[contenteditable]){cursor:text!importa
 
 /* phones: give the drag hint room above the marquee band */
 @media (max-width:1000px){.hero{padding-bottom:84px}.drag-hint{bottom:-40px}}
+
+/* ===== loader v2: "exporting" a film reel, then the frame splits open ===== */
+.js #loader{display:block;background:none;clip-path:none;transition:none;overflow:hidden}
+.js #loader.out{clip-path:none}
+.ld-half{position:absolute;left:0;right:0;height:50.5%;background:var(--ink);transition:transform 1s cubic-bezier(.76,0,.24,1)}
+.ld-half.top{top:0}
+.ld-half.bottom{bottom:0}
+.ld-film{position:absolute;left:0;right:0;height:22px;
+ background:repeating-linear-gradient(90deg,transparent 0 10px,color-mix(in srgb,var(--text) 14%,transparent) 10px 24px,transparent 24px 34px);
+ -webkit-mask:linear-gradient(transparent 6px,#000 6px,#000 16px,transparent 16px);mask:linear-gradient(transparent 6px,#000 6px,#000 16px,transparent 16px);
+ animation:ldFilm 1.2s linear infinite}
+.ld-half.top .ld-film{top:8px}
+.ld-half.bottom .ld-film{bottom:8px;animation-direction:reverse}
+@keyframes ldFilm{to{background-position:34px 0}}
+.ld-scan{position:absolute;left:0;right:0;top:0;height:2px;z-index:2;background:linear-gradient(90deg,transparent,var(--signal) 30%,var(--signal) 70%,transparent);opacity:.55;box-shadow:0 0 18px var(--signal);animation:ldScan 1.8s cubic-bezier(.45,0,.55,1) infinite}
+@keyframes ldScan{from{transform:translateY(8vh)}to{transform:translateY(92vh)}}
+.ld-hud{position:absolute;inset:44px clamp(16px,4vw,40px);z-index:3;pointer-events:none;color:var(--muted);font-size:.66rem;transition:opacity .4s}
+.ld-hud span{position:absolute;white-space:nowrap}
+.ld-hud .c-tl{top:0;left:0}.ld-hud .c-tr{top:0;right:0}.ld-hud .c-bl{bottom:0;left:0}.ld-hud .c-br{bottom:0;right:0;color:var(--signal-ink)}
+.ld-hud b{color:var(--text);font-weight:500}
+.ld-hud .rec{display:inline-block;width:8px;height:8px;margin-right:8px;border-radius:50%;background:#ff3b30;vertical-align:-1px;animation:blink 1s steps(2) infinite}
+.ld{position:absolute;left:50%;top:50%;z-index:3;transform:translate(-50%,-50%);transition:opacity .45s ease,transform .9s cubic-bezier(.76,0,.24,1)}
+.ld-mark{text-shadow:0 0 40px color-mix(in srgb,var(--signal) 25%,transparent)}
+.ld-bar{position:relative}
+.ld-bar::after{content:"";position:absolute;top:-6px;bottom:-6px;width:2px;left:calc(var(--p,0) * 100%);background:var(--text);box-shadow:0 0 10px var(--text);transition:left .1s linear}
+.ld-meta{gap:12px}
+#ldStep{color:var(--text);flex:1;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* exit: content zooms through, shutters part */
+.js #loader.out .ld{opacity:0;transform:translate(-50%,-50%) scale(1.12)}
+.js #loader.out .ld-hud,.js #loader.out .ld-scan{opacity:0}
+.js #loader.out .ld-half.top{transform:translateY(-101%)}
+.js #loader.out .ld-half.bottom{transform:translateY(101%)}
+@media (max-width:560px){
+ .ld-hud .c-tr{display:none}
+ .ld-hud .c-tl{font-size:.6rem;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis}
+ .ld-meta{font-size:.62rem}
+}
+@media (prefers-reduced-motion:reduce){.js #loader{display:none}}

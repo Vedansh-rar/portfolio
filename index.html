@@ -27,7 +27,7 @@
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
-<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})();document.documentElement.classList.add('js');try{if(!localStorage.getItem('seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&matchMedia('(min-width: 1001px) and (hover: hover)').matches)document.documentElement.classList.add('loading')}catch(e){}</script>
+<script>(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t})();document.documentElement.classList.add('js');try{if(!sessionStorage.getItem('seen')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('loading')}catch(e){}</script>
 <link rel="preload" as="image" href="img/me_cut.webp" imagesrcset="img/me_cut_400.webp 400w, img/me_cut.webp 668w" imagesizes="(max-width:560px) 72vw, 344px" fetchpriority="high">
 <link rel="preload" href="fonts/anybody-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,13 +39,22 @@
 <body>
 <a class="skip" href="#work">Skip to work</a>
 <div id="loader" aria-hidden="true">
+ <div class="ld-half top"><i class="ld-film"></i></div>
+ <div class="ld-half bottom"><i class="ld-film"></i></div>
+ <i class="ld-scan"></i>
+ <div class="ld-hud mono">
+  <span class="c-tl"><i class="rec"></i>REC · vedansh_portfolio_final_v3.mp4</span>
+  <span class="c-tr">1080p · 25 fps · rec.709</span>
+  <span class="c-bl">frame <b id="ldFrame">0000</b></span>
+  <span class="c-br">tap to skip ▸▸</span>
+ </div>
  <div class="ld">
   <p class="ld-hey hand">hang on, rendering something good…</p>
   <div class="ld-mark" id="ldMark"><span class="f1">V</span><span class="f0">S</span><span class="f3 dot">.</span></div>
   <div class="ld-bar" id="ldBar">
-   <i style="--w:2;--c:#efe9dd"></i><i style="--w:1.4;--c:#ece5d6"></i><i style="--w:3;--c:#ff5b2e"></i><i style="--w:1.6;--c:#b7a6ff"></i><i style="--w:1.3;--c:#9be3c2"></i><i style="--w:1.6;--c:#ffd25a"></i><i style="--w:1;--c:#efe9dd"></i>
+   <i style="--w:2;--c:#efe9dd"></i><i style="--w:1.4;--c:#d8ff3c"></i><i style="--w:3;--c:#ff5b2e"></i><i style="--w:1.6;--c:#9be3c2"></i><i style="--w:1.3;--c:#ffd25a"></i><i style="--w:1.6;--c:#ff8fd0"></i><i style="--w:1;--c:#b7a6ff"></i>
   </div>
-  <div class="ld-meta mono"><span id="ldTc">00:00:00:00</span><span>exporting portfolio · <b id="ldPct">0%</b></span></div>
+  <div class="ld-meta mono"><span id="ldTc">00:00:00:00</span><span id="ldStep">loading fonts</span><span><b id="ldPct">0%</b></span></div>
  </div>
 </div>
 

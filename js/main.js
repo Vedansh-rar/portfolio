@@ -49,7 +49,9 @@ boot('specimen', () => {
   io.observe(hi);
 });
 
-/* ---------- intro loader ("exporting portfolio") ---------- */
+/* ---------- intro loader: "exporting" the portfolio like a video, then the frame splits open ----------
+ * Plays once per visit (session), on every device; any tap or key skips it; never shown with reduced motion.
+ */
 boot('loader', () => {
   const loader = $('#loader');
   const startHero = () => { app.heroReady = true; specimen($('#name')); $$('.hero .rv').forEach(el => el.classList.add('in')); };
@@ -61,31 +63,39 @@ boot('loader', () => {
   const finish = () => {
     if (done) return; done = true;
     loader.classList.add('out'); root.classList.remove('loading');
-    try { localStorage.setItem('seen', '1'); } catch (_) {}
-    setTimeout(startHero, 200); setTimeout(() => loader.classList.add('gone'), 1000);
+    try { sessionStorage.setItem('seen', '1'); } catch (_) {}
+    setTimeout(startHero, 280);
+    setTimeout(() => loader.classList.add('gone'), 1100);
   };
-  setTimeout(finish, 3200); // failsafe: never trap the page behind the loader
-  // impatient visitor? any tap or key skips the intro
+  setTimeout(finish, 3800); // failsafe: never trap the page behind the loader
   addEventListener('pointerdown', finish, { once: true });
   addEventListener('keydown', finish, { once: true });
 
   const bars = $$('#ldBar i'), weights = bars.map(b => parseFloat(b.style.getPropertyValue('--w')));
-  const total = weights.reduce((a, b) => a + b, 0), pct = $('#ldPct'), tcEl = $('#ldTc');
+  const total = weights.reduce((a, b) => a + b, 0);
+  const bar = $('#ldBar'), pct = $('#ldPct'), tcEl = $('#ldTc'), step = $('#ldStep'), frameEl = $('#ldFrame');
   const mark = $$('#ldMark span').slice(0, 2);
+  const STEPS = [[0, 'loading fonts'], [.18, 'importing 350+ designs'], [.38, 'rendering Gully Slam'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
   let loaded = document.readyState === 'complete'; addEventListener('load', () => (loaded = true), { once: true });
-  const t0 = performance.now(), MIN = 950, MAX = 2400; let shown = 0;
+  const t0 = performance.now(), MIN = 1500, MAX = 3000; let shown = 0, lastStep = '';
   (function tick(now) {
-    const el = now - t0, target = loaded || el > MAX ? 1 : Math.min(.92, el / MIN);
-    shown = Math.min(1, shown + (target - shown) * .12 + (target === 1 ? .006 : 0));
+    // the first frame's timestamp can be slightly earlier than t0: clamp so nothing shows negative
+    const el = Math.max(0, now - t0), target = loaded || el > MAX ? 1 : Math.min(.92, el / MIN);
+    shown = Math.max(0, Math.min(1, shown + (target - shown) * .09 + (target === 1 ? .005 : 0)));
     let acc = 0;
     bars.forEach((b, k) => { const from = acc / total, to = (acc + weights[k]) / total; acc += weights[k]; b.style.setProperty('--f', Math.max(0, Math.min(1, (shown - from) / (to - from)))); });
+    bar.style.setProperty('--p', shown.toFixed(4));
     pct.textContent = Math.round(shown * 100) + '%';
     tcEl.textContent = timecode(shown);
-    if (Math.random() < .18) mark[Math.floor(Math.random() * 2)].className = 'f' + Math.floor(Math.random() * 5);
+    frameEl.textContent = String(Math.round(shown * 3750)).padStart(4, '0');
+    const label = STEPS.filter(([at]) => shown >= at).pop()[1];
+    if (label !== lastStep) { step.textContent = label; lastStep = label; }
+    if (Math.random() < .2) mark[Math.floor(Math.random() * 2)].className = 'f' + Math.floor(Math.random() * 5);
     if (done) return;
     if (shown < 1 || el < MIN) return requestAnimationFrame(tick);
-    mark[0].className = 'f1'; mark[1].className = 'f0'; pct.textContent = '100% · ▶ play';
-    setTimeout(finish, 260);
+    mark[0].className = 'f1'; mark[1].className = 'f0';
+    step.textContent = 'ready ▶ play'; pct.textContent = '100%';
+    setTimeout(finish, 420);
   })(t0);
 });
 
