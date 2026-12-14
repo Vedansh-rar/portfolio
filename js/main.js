@@ -75,7 +75,7 @@ boot('loader', () => {
   const total = weights.reduce((a, b) => a + b, 0);
   const bar = $('#ldBar'), pct = $('#ldPct'), tcEl = $('#ldTc'), step = $('#ldStep'), frameEl = $('#ldFrame');
   const mark = $$('#ldMark span').slice(0, 2);
-  const STEPS = [[0, 'loading fonts'], [.18, 'importing 350+ designs'], [.38, 'rendering Gully Slam'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
+  const STEPS = [[0, 'loading fonts'], [.18, 'importing 350+ designs'], [.38, 'rendering campaigns'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
   let loaded = document.readyState === 'complete'; addEventListener('load', () => (loaded = true), { once: true });
   const t0 = performance.now(), MIN = 3200, MAX = 5000; let shown = 0, lastStep = '';
   (function tick(now) {
