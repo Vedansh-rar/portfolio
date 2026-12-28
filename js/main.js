@@ -65,9 +65,9 @@ boot('loader', () => {
     loader.classList.add('out'); root.classList.remove('loading');
     try { sessionStorage.setItem('seen', '1'); } catch (_) {}
     setTimeout(startHero, 280);
-    setTimeout(() => loader.classList.add('gone'), 1100);
+    setTimeout(() => loader.classList.add('gone'), 1000);
   };
-  setTimeout(finish, 6000); // failsafe: never trap the page behind the loader
+  setTimeout(finish, 3000); // failsafe: never trap the page behind the loader
   addEventListener('pointerdown', finish, { once: true });
   addEventListener('keydown', finish, { once: true });
 
@@ -75,15 +75,15 @@ boot('loader', () => {
   const total = weights.reduce((a, b) => a + b, 0);
   const bar = $('#ldBar'), pct = $('#ldPct'), tcEl = $('#ldTc'), step = $('#ldStep'), frameEl = $('#ldFrame');
   const mark = $$('#ldMark span').slice(0, 2);
-  const STEPS = [[0, 'loading fonts'], [.18, 'importing 450+ designs'], [.38, 'rendering Gully Slam'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
+  const STEPS = [[0, 'loading fonts'], [.18, 'importing 350+ designs'], [.38, 'rendering Gully Slam'], [.56, 'colour grading'], [.74, 'syncing the timeline'], [.9, 'final export'], [1, 'ready ▶ play']];
   let loaded = document.readyState === 'complete'; addEventListener('load', () => (loaded = true), { once: true });
-  const t0 = performance.now(), MIN = 3200, MAX = 5000; let shown = 0, lastStep = '';
+  const t0 = performance.now(), MIN = 1100, MAX = 2200; let shown = 0, lastStep = '';
   (function tick(now) {
     // the first frame's timestamp can be slightly earlier than t0: clamp so nothing shows negative
     // progress is paced by time so every stage gets its moment, and only completes once the page has loaded
     const el = Math.max(0, now - t0), paced = Math.min(1, el / MIN);
     const target = el > MAX ? 1 : loaded ? paced : Math.min(.92, paced);
-    shown = Math.max(0, Math.min(1, shown + (target - shown) * .12 + (target === 1 ? .002 : 0)));
+    shown = Math.max(0, Math.min(1, shown + (target - shown) * .3 + (target === 1 ? .002 : 0)));
     let acc = 0;
     bars.forEach((b, k) => { const from = acc / total, to = (acc + weights[k]) / total; acc += weights[k]; b.style.setProperty('--f', Math.max(0, Math.min(1, (shown - from) / (to - from)))); });
     bar.style.setProperty('--p', shown.toFixed(4));
@@ -97,7 +97,7 @@ boot('loader', () => {
     if (shown < 1 || el < MIN) return requestAnimationFrame(tick);
     mark[0].className = 'f1'; mark[1].className = 'f0';
     step.textContent = 'ready ▶ play'; pct.textContent = '100%';
-    setTimeout(finish, 650);
+    setTimeout(finish, 160);
   })(t0);
 });
 
@@ -272,6 +272,13 @@ boot('scroll loop', () => {
   track.addEventListener('pointercancel', up);
 });
 
+/* links to sections that now have their own page still work */
+boot('moved sections', () => {
+  if (document.body.classList.contains('sub-page')) return;
+  const moved = { '#cb-website': 'coding-blocks-website', '#cb-web': 'coding-blocks-website', '#uiux': '#work', '#numbers': '#work', '#gully-slam': 'gully-slam', '#coding-blocks': 'coding-blocks-campaigns', '#cb-sales': 'coding-blocks-campaigns', '#cb-print': 'coding-blocks-campaigns', '#cb-social': 'coding-blocks-campaigns', '#billcut': 'billcut', '#technovation': 'technovation', '#truegrad': '#projects' };
+  const to = moved[location.hash]; if (to) location.replace(to);
+});
+
 /* ---------- mobile menu ---------- */
 boot('menu', () => {
   const burger = $('#burger'), menu = $('#menu');
@@ -326,8 +333,8 @@ boot('stickers', () => {
 
 /* ---------- keep the hero stickers off the face, at every screen size ---------- */
 boot('sticker guard', () => {
-  const stage = $('#stage'), me = $('.me', stage);
-  if (!stage || !me) return;
+  const stage = $('#stage'), me = stage && $('.me', stage);
+  if (!me) return;
   // face + hair inside the cut-out photo, as fractions of the image box (with margin)
   const FACE = { l: .32, r: .80, t: 0, b: .5 };
   const hit = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
