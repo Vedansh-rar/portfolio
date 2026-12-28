@@ -131,7 +131,7 @@ boot('anchors', () => {
 
 /* ---------- scroll reveals ---------- */
 boot('reveal', () => {
-  const sel = ['.big-num','.big-cap','.ncard','.formats','.gs-grid figure','.palette','.cbw-head','.cbw .browser','.chap-h','.logo-final','.logo-steps','.pages','.step','.ai-proof','.tk-group','.hey','.name','.surname','.lead','.stage','.label','h2','.sub','.quote','.quote-by','.about p.body','.fact','.case > div','.proj-head','.strip','.nda','.ba','.why li','.bc-grid','.ids-text','.lanyard','.filters','.gallery figure','.vid > *','.reels .reel','.product > div:last-child','.browser-wrap','.tn-text','.tn-pics','.tl','.jobs .job','.skills','#experience .actions','.contact .wrap > *','.marq-wrap'].join(',');
+  const sel = ['.big-num','.big-cap','.ncard','.index','.gs-grid figure','.palette','.cbw-head','.cbw .browser','.chap-h','.pages','.step','.tk-group','.hey','.name','.surname','.lead','.stage','.label','h2','.sub','.quote','.about p.body','.case > div','.proj-head','.strip','.nda','.ba','.why li','.bc-grid','.ids-text','.lanyard','.filters','.gallery figure','.vid > *','.reels .reel','.product > div:last-child','.browser-wrap','.tn-text','.tn-pics','.cvl li','.reasons','#experience .actions','.contact .wrap > *','.marq-wrap'].join(',');
   // without the intro (phones, repeat visits) the hero paints immediately: it is the page's largest content
   const els = $$(sel).filter(e => !e.classList.contains('sr') && (app.introPlayed || !e.closest('.hero')));
   els.forEach(el => {
@@ -149,7 +149,7 @@ boot('reveal', () => {
   document.addEventListener('focusin', e => e.target.closest('.rv')?.classList.add('in'));
 
   const once = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); once.unobserve(e.target); } }), { threshold: .3 });
-  $$('.draw,#tl,#split').forEach(el => once.observe(el));
+  $$('.draw,#split').forEach(el => once.observe(el));
 });
 
 /* ---------- one rAF loop for every scroll effect + the header timeline ----------
@@ -407,7 +407,7 @@ boot('viewer', () => {
 /* ---------- reel covers + hover playback ---------- */
 boot('reels', () => {
   // After uploading clips to /reels, list their numbers here, e.g. [2,3,4,5]. clip-NN.mp4 = hover preview, clip-NN.jpg = cover (optional).
-  const READY_CLIPS = [1, 2, 3, 4, 5], READY_COVERS = [];
+  const READY_CLIPS = [1, 2, 3, 4], READY_COVERS = [];
   $$('.reel').forEach((reel, idx) => {
     const m = $('.media', reel); if (!m) return;
     const base = m.dataset.clip, num = idx + 1;

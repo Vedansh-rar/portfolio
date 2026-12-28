@@ -27,12 +27,12 @@
     },
     {
       "source": "/cv",
-      "destination": "https://drive.google.com/file/d/1i_FO1vhw1yFjFCgQQDd9IvJNFk9aqsSw/view?usp=sharing",
+      "destination": "/Vedansh_Srivastava_CV.pdf",
       "permanent": false
     },
     {
       "source": "/resume",
-      "destination": "https://drive.google.com/file/d/1i_FO1vhw1yFjFCgQQDd9IvJNFk9aqsSw/view?usp=sharing",
+      "destination": "/Vedansh_Srivastava_CV.pdf",
       "permanent": false
     },
     {
@@ -135,6 +135,19 @@
         {
           "key": "X-Robots-Tag",
           "value": "noindex"
+        }
+      ]
+    },
+    {
+      "source": "/Vedansh_Srivastava_CV.pdf",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
         }
       ]
     }
