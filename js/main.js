@@ -131,7 +131,7 @@ boot('anchors', () => {
 
 /* ---------- scroll reveals ---------- */
 boot('reveal', () => {
-  const sel = ['.big-num','.big-cap','.ncard','.formats','.gs-grid figure','.palette','.cbw-head','.cbw .browser-wrap','.cb-sections figure','.cb-extra figure','.step','.ai-proof','.tk-group','.hey','.name','.surname','.lead','.stage','.label','h2','.sub','.quote','.quote-by','.about p.body','.fact','.case > div','.proj-head','.mini','.strip','.trio figure','.nda','.ba','.why li','.bc-grid','.ids-text','.lanyard','.filters','.gallery figure','.vid > *','.reels .reel','.product > div:last-child','.browser-wrap','.tn-text','.tn-pics','.tl','.jobs .job','.skills','#experience .actions','.contact .wrap > *','.marq-wrap'].join(',');
+  const sel = ['.big-num','.big-cap','.ncard','.formats','.gs-grid figure','.palette','.cbw-head','.cbw .browser','.chap-h','.logo-final','.logo-steps','.pages','.step','.ai-proof','.tk-group','.hey','.name','.surname','.lead','.stage','.label','h2','.sub','.quote','.quote-by','.about p.body','.fact','.case > div','.proj-head','.strip','.nda','.ba','.why li','.bc-grid','.ids-text','.lanyard','.filters','.gallery figure','.vid > *','.reels .reel','.product > div:last-child','.browser-wrap','.tn-text','.tn-pics','.tl','.jobs .job','.skills','#experience .actions','.contact .wrap > *','.marq-wrap'].join(',');
   // without the intro (phones, repeat visits) the hero paints immediately: it is the page's largest content
   const els = $$(sel).filter(e => !e.classList.contains('sr') && (app.introPlayed || !e.closest('.hero')));
   els.forEach(el => {
@@ -367,7 +367,7 @@ boot('filters', () => {
 boot('viewer', () => {
   const viewer = $('#viewer'), vImg = $('#vImg'), vTitle = $('#vTitle');
   let list = [], i = 0;
-  const srcOf = s => { const im = $('img', s); return im.currentSrc || im.src; };
+  const srcOf = s => { const im = $('img', s); return s.dataset.full || im.currentSrc || im.src; };
   const show = n => {
     i = (n + list.length) % list.length;
     const s = list[i], im = $('img', s);
@@ -378,7 +378,7 @@ boot('viewer', () => {
     [i + 1, i - 1].forEach(k => { const nb = list[(k + list.length) % list.length]; if (nb) new Image().src = srcOf(nb); });
   };
   const open = s => {
-    const g = s.closest('.gallery,.pics,.gs-grid,.cb-sections,.hero-swap,.cb-extra,.trio,.strip,.bc-grid,.lanyard') || s.parentElement;
+    const g = s.closest('.gallery,.pics,.gs-grid,.cbw,.grid,.strip,.bc-grid,.lanyard') || s.parentElement;
     list = $$('.shot', g).filter(x => !x.closest('[hidden]'));
     show(list.indexOf(s));
     app.lenis?.stop();
@@ -447,22 +447,24 @@ boot('counters', () => {
   els.forEach(el => io.observe(el));
 });
 
-/* ---------- website hero banners rotate ---------- */
-boot('hero banners', () => {
-  const box = $('#heroSwap'); if (!box) return;
-  const shots = $$('.shot', box), dots = $$('.dots button', box);
-  let k = 0, timer = null;
-  const go = n => {
-    k = (n + shots.length) % shots.length;
-    shots.forEach((s, i) => { s.classList.toggle('on', i === k); s.tabIndex = i === k ? 0 : -1; s.setAttribute('aria-hidden', i !== k); });
-    dots.forEach((d, i) => d.setAttribute('aria-pressed', i === k));
+/* ---------- sale campaign tabs: without JS every panel is simply shown ---------- */
+boot('sale tabs', () => {
+  const bar = $('.tabs'); if (!bar) return;
+  const tabs = $$('[role=tab]', bar);
+  const pick = (t, focus) => {
+    tabs.forEach(x => { const on = x === t; x.setAttribute('aria-selected', on); x.tabIndex = on ? 0 : -1; $('#' + x.getAttribute('aria-controls')).hidden = !on; });
+    if (focus) t.focus();
+    app.lenis?.resize(); dispatchEvent(new Event('resize'));
   };
-  const restart = () => { clearInterval(timer); if (!still) timer = setInterval(() => go(k + 1), 4200); };
-  dots.forEach((d, i) => d.addEventListener('click', e => { e.stopPropagation(); go(i); restart(); }));
-  box.addEventListener('mouseenter', () => clearInterval(timer));
-  box.addEventListener('mouseleave', restart);
-  box.addEventListener('focusin', () => clearInterval(timer));
-  go(0); restart();
+  bar.hidden = false; bar.closest('.chap').classList.add('tabbed');
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => pick(t));
+    t.addEventListener('keydown', e => {
+      const n = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (n !== undefined) { e.preventDefault(); pick(tabs[(n + tabs.length) % tabs.length], true); }
+    });
+  });
+  pick(tabs[0]);
 });
 
 /* ---------- bubble cursor, click bubbles, tilt + magnetic details (mouse only) ---------- */
@@ -525,7 +527,7 @@ boot('pointer', () => {
   addEventListener('pointerup', () => cur.classList.remove('press'));
 
   // work tiles tilt toward the pointer, with a soft glare
-  $$('.gs-grid .shot, .trio .shot, .cb-sections .shot, .cb-extra .shot, .bc-grid .shot, .gallery .shot, .strip .shot, .pics .shot').forEach(el => {
+  $$('.gs-grid .shot, .bc-grid .shot, .gallery .shot, .strip .shot, .pics .shot').forEach(el => {
     el.classList.add('tilt');
     el.addEventListener('pointermove', e => {
       const r = el.getBoundingClientRect(), px = (e.clientX - r.left) / r.width, py = (e.clientY - r.top) / r.height;
