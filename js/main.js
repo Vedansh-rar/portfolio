@@ -121,7 +121,7 @@ boot('anchors', () => {
     if (!target) return;
     e.preventDefault();
     const behavior = still ? 'auto' : 'smooth';
-    if (app.lenis) app.lenis.scrollTo(target === document.body ? 0 : target, { offset: -88, duration: 1.1 });
+    if (app.lenis) app.lenis.scrollTo(target === document.body ? 0 : target.getBoundingClientRect().top + scrollY - 88, { duration: 1.1 });
     else if (target === document.body) scrollTo({ top: 0, behavior });
     else target.scrollIntoView({ behavior });
     if (target !== document.body) { target.setAttribute('tabindex', '-1'); target.focus({ preventScroll: true }); }
